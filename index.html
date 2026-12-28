@@ -18,7 +18,7 @@ h2{font-size:20px;margin:5px 0 4px}
 .card{background:#181818;border:1px solid #2b2b2b;border-radius:12px;padding:16px;margin-bottom:12px}
 .card small{color:#aaa;font-size:13px}
 .num{font-size:25px;font-weight:bold;margin-top:9px}
-.gold{color:#e6c65c}.green{color:#2ecc71}.red{color:#e74c3c}
+.gold{color:#e6c65c}.white{color:#ffffff}
 label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}
 input,button{width:100%;padding:13px;border-radius:8px;border:1px solid #3a3a3a;font-size:15px}
 input{background:#111;color:#fff}
@@ -43,12 +43,12 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <h2>Painel de Controlo</h2>
 <p class="subtitulo" id="hojeTxt"></p>
 <div class="grid">
-<div class="card"><small>Stock (Peças)</small><div class="num" id="stock">0</div></div>
+<div class="card"><small>Stock (Peças)</small><div class="num white" id="stock">0</div></div>
 <div class="card"><small>Valor do Stock</small><div class="num gold" id="valorStock">0 MT</div></div>
-<div class="card"><small>Vendas de Hoje</small><div class="num green" id="vendasHoje">0 MT</div></div>
-<div class="card"><small>Despesas de Hoje</small><div class="num red" id="despesasHoje">0 MT</div></div>
+<div class="card"><small>Vendas de Hoje</small><div class="num white" id="vendasHoje">0 MT</div></div>
+<div class="card"><small>Despesas de Hoje</small><div class="num gold" id="despesasHoje">0 MT</div></div>
 </div>
-<div class="card"><small>Lucro de Hoje</small><div class="num green" id="lucroHoje">0 MT</div></div>
+<div class="card"><small>Lucro de Hoje</small><div class="num white" id="lucroHoje">0 MT</div></div>
 </section>
 
 <section id="compras">
@@ -101,34 +101,40 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <script>
 let d=JSON.parse(localStorage.getItem('turcata')||'{"pecas":[],"vendas":[],"despesas":[]}');
 let hoje=new Date().toISOString().slice(0,10);
-document.getElementById('pData').value=hoje;
-document.getElementById('vData').value=hoje;
-document.getElementById('dData').value=hoje;
-document.getElementById('hojeTxt').textContent='Data: '+hoje.split('-').reverse().join('/');
+function el(id){return document.getElementById(id)}
+el('pData').value=hoje;
+el('vData').value=hoje;
+el('dData').value=hoje;
+el('hojeTxt').textContent='Data: '+hoje.split('-').reverse().join('/');
 
 function abrir(id,btn){
  document.querySelectorAll('section').forEach(function(s){s.classList.remove('ativo')});
- document.getElementById(id).classList.add('ativo');
+ el(id).classList.add('ativo');
  document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('ativo')});
  btn.classList.add('ativo');window.scrollTo(0,0);
 }
 function guardar(){localStorage.setItem('turcata',JSON.stringify(d));mostrar()}
 function fmt(x){return x?x.split('-').reverse().join('/'):'Sem data'}
-function el(id){return document.getElementById(id)}
 
 function addPeca(){
  if(!el('pNome').value)return alert('Preencha o nome da peça.');
- d.pecas.push({nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0,data:el('pData').value});
+ let item={nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0};
+ item.data=el('pData').value;
+ d.pecas.push(item);
  el('pNome').value='';el('pQtd').value='';el('pCusto').value='';guardar();
 }
 function addVenda(){
  if(!el('vNome').value)return alert('Preencha o nome da peça.');
- d.vendas.push({nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0,data:el('vData').value});
+ let item={nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0};
+ item.data=el('vData').value;
+ d.vendas.push(item);
  el('vNome').value='';el('vQtd').value='';el('vPreco').value='';guardar();
 }
 function addDespesa(){
  if(!el('dNome').value)return alert('Preencha a descrição.');
- d.despesas.push({nome:el('dNome').value,valor:+el('dValor').value||0,data:el('dData').value});
+ let item={nome:el('dNome').value,valor:+el('dValor').value||0};
+ item.data=el('dData').value;
+ d.despesas.push(item);
  el('dNome').value='';el('dValor').value='';guardar();
 }
 function mostrar(){
