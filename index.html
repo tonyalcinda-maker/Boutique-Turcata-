@@ -2,49 +2,60 @@
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Boutique Turcata</title>
 <style>
-body{margin:0;font-family:Arial;background:#0a0a0a;color:#fff}
-.logo{text-align:center;padding:25px 10px;background:#000;border-bottom:2px solid #d4af37}
-.bt{font-size:55px;font-weight:bold;color:#d4af37;letter-spacing:3px}
-.nome{font-size:26px;letter-spacing:4px;color:#f5d76e}
-.sub{font-size:12px;letter-spacing:3px;color:#ccc}
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#0b0b0b;color:#fff;padding-bottom:85px}
+header{text-align:center;padding:18px;background:#000;border-bottom:1px solid #d4af37}
+.bt{display:inline-block;border:2px solid #d4af37;border-radius:50%;width:58px;height:58px;line-height:54px;font-size:26px;font-weight:bold;color:#d4af37}
+h1{margin:6px;font-size:24px;letter-spacing:3px;color:#f5d76e}
+header p{margin:0;color:#aaa;font-size:12px;letter-spacing:2px}
 main{padding:15px;max-width:600px;margin:auto}
-.card{background:#1a1a1a;border:1px solid #d4af37;border-radius:12px;padding:15px;margin:12px 0}
-input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #444;box-sizing:border-box}
-input{background:#111;color:#fff}
-button{background:#d4af37;color:#000;font-weight:bold;border:0}
-h2{color:#d4af37}
-.item{border-bottom:1px solid #333;padding:8px 0}
-.data{color:#f5d76e;font-size:13px}
-.total{font-size:20px;color:#f5d76e;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#1b1b1b;border-radius:14px;padding:16px;margin:10px 0}
+.card small{color:#aaa}.num{font-size:26px;font-weight:bold;margin-top:8px}
+.gold{color:#f5d76e}.green{color:#35d07f}.red{color:#ff5a5a}
+input,button{width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid #444}
+input{background:#111;color:#fff}button{background:#d4af37;border:0;font-weight:bold}
+.item{border-bottom:1px solid #333;padding:9px 0}.data{color:#f5d76e;font-size:13px}
+section{display:none}section.ativo{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #d4af37;display:flex;z-index:10}
+nav button{background:none;color:#fff;flex:1;font-size:12px;padding:12px 2px;margin:0}
+nav button.ativo{color:#f5d76e}
 </style>
 </head>
 <body>
-<div class="logo">
+<header>
 <div class="bt">BT</div>
-<div class="nome">BOUTIQUE TURCATA</div>
-<div class="sub">ESTILO • ELEGÂNCIA • QUALIDADE</div>
-</div>
+<h1>BOUTIQUE TURCATA</h1>
+<p>ESTILO • ELEGÂNCIA • QUALIDADE</p>
+</header>
 
 <main>
-<div class="card">
-<h2>Resumo</h2>
-<div id="resumo"></div>
+<section id="inicio" class="ativo">
+<h2>Olá, Boss 👋</h2><p id="hojeTxt"></p>
+<div class="grid">
+<div class="card"><small>Stock (Peças)</small><div class="num" id="stock">0</div></div>
+<div class="card"><small>Valor do Stock</small><div class="num gold" id="valorStock">0 MT</div></div>
+<div class="card"><small>Vendas Hoje</small><div class="num green" id="vendasHoje">0 MT</div></div>
+<div class="card"><small>Despesas Hoje</small><div class="num red" id="despesasHoje">0 MT</div></div>
 </div>
+<div class="card"><small>Lucro Hoje</small><div class="num green" id="lucroHoje">0 MT</div></div>
+</section>
 
-<div class="card">
-<h2>Peças / Compras</h2>
+<section id="compras">
+<h2>Compras / Peças</h2>
 <input id="pNome" placeholder="Nome da peça">
 <input id="pQtd" type="number" placeholder="Quantidade">
 <input id="pCusto" type="number" placeholder="Preço de compra (MT)">
 <input id="pData" type="date">
-<button onclick="addPeca()">Adicionar Peça</button>
+<button onclick="addPeca()">Adicionar</button>
 <div id="listaPecas"></div>
-</div>
+</section>
 
-<div class="card">
+<section id="stockSec"><h2>Stock</h2><div id="listaStock"></div></section>
+
+<section id="vendas">
 <h2>Vendas</h2>
 <input id="vNome" placeholder="Nome da peça vendida">
 <input id="vQtd" type="number" placeholder="Quantidade">
@@ -52,58 +63,58 @@ h2{color:#d4af37}
 <input id="vData" type="date">
 <button onclick="addVenda()">Adicionar Venda</button>
 <div id="listaVendas"></div>
-</div>
+</section>
 
-<div class="card">
+<section id="mais">
 <h2>Despesas</h2>
 <input id="dNome" placeholder="Descrição da despesa">
 <input id="dValor" type="number" placeholder="Valor (MT)">
 <input id="dData" type="date">
 <button onclick="addDespesa()">Adicionar Despesa</button>
 <div id="listaDespesas"></div>
-</div>
+</section>
 </main>
 
+<nav>
+<button class="ativo" onclick="abrir('inicio',this)">🏠<br>Início</button>
+<button onclick="abrir('compras',this)">🛒<br>Compras</button>
+<button onclick="abrir('stockSec',this)">👕<br>Stock</button>
+<button onclick="abrir('vendas',this)">💰<br>Vendas</button>
+<button onclick="abrir('mais',this)">•••<br>Mais</button>
+</nav>
+
 <script>
-let dados=JSON.parse(localStorage.getItem('turcata')||'{"pecas":[],"vendas":[],"despesas":[]}');
+let d=JSON.parse(localStorage.getItem('turcata')||'{"pecas":[],"vendas":[],"despesas":[]}');
 let hoje=new Date().toISOString().slice(0,10);
 pData.value=vData.value=dData.value=hoje;
+hojeTxt.textContent='Hoje: '+hoje.split('-').reverse().join('/');
 
-function guardar(){localStorage.setItem('turcata',JSON.stringify(dados));mostrar()}
-function fmt(d){return d?d.split('-').reverse().join('/'):'Sem data'}
+function abrir(id,btn){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('ativo'));
+ document.getElementById(id).classList.add('ativo');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('ativo'));
+ btn.classList.add('ativo');
+}
+function guardar(){localStorage.setItem('turcata',JSON.stringify(d));mostrar()}
+function fmt(x){return x?x.split('-').reverse().join('/'):'Sem data'}
 
-function addPeca(){
- dados.pecas.push({nome:pNome.value,qtd:+pQtd.value||1,custo:+pCusto.value||0,data:pData.value});
- guardar();
-}
-function addVenda(){
- dados.vendas.push({nome:vNome.value,qtd:+vQtd.value||1,preco:+vPreco.value||0,data:vData.value});
- guardar();
-}
-function addDespesa(){
- dados.despesas.push({nome:dNome.value,valor:+dValor.value||0,data:dData.value});
- guardar();
-}
+function addPeca(){d.pecas.push({nome:pNome.value,qtd:+pQtd.value||1,custo:+pCusto.value||0,data:pData.value});guardar()}
+function addVenda(){d.vendas.push({nome:vNome.value,qtd:+vQtd.value||1,preco:+vPreco.value||0,data:vData.value});guardar()}
+function addDespesa(){d.despesas.push({nome:dNome.value,valor:+dValor.value||0,data:dData.value});guardar()}
 
 function mostrar(){
- let compras=dados.pecas.reduce((s,x)=>s+x.qtd*x.custo,0);
- let vendas=dados.vendas.reduce((s,x)=>s+x.qtd*x.preco,0);
- let despesas=dados.despesas.reduce((s,x)=>s+x.valor,0);
+ let qtd=d.pecas.reduce((s,x)=>s+x.qtd,0)-d.vendas.reduce((s,x)=>s+x.qtd,0);
+ let valor=d.pecas.reduce((s,x)=>s+x.qtd*x.custo,0);
+ let vHoje=d.vendas.filter(x=>x.data==hoje).reduce((s,x)=>s+x.qtd*x.preco,0);
+ let dHoje=d.despesas.filter(x=>x.data==hoje).reduce((s,x)=>s+x.valor,0);
+ stock.textContent=qtd;valorStock.textContent=valor+' MT';
+ vendasHoje.textContent=vHoje+' MT';despesasHoje.textContent=dHoje+' MT';
+ lucroHoje.textContent=(vHoje-dHoje)+' MT';
 
- resumo.innerHTML=
- 'Compras: <b>'+compras+' MT</b><br>'+
- 'Vendas: <b>'+vendas+' MT</b><br>'+
- 'Despesas: <b>'+despesas+' MT</b><br><br>'+
- '<span class="total">Lucro: '+(vendas-compras-despesas)+' MT</span>';
-
- listaPecas.innerHTML=dados.pecas.map(x=>
- '<div class="item"><b>'+x.nome+'</b> x'+x.qtd+' - '+(x.qtd*x.custo)+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
-
- listaVendas.innerHTML=dados.vendas.map(x=>
- '<div class="item"><b>'+x.nome+'</b> x'+x.qtd+' - '+(x.qtd*x.preco)+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
-
- listaDespesas.innerHTML=dados.despesas.map(x=>
- '<div class="item"><b>'+x.nome+'</b> - '+x.valor+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
+ listaPecas.innerHTML=d.pecas.map(x=>'<div class="item"><b>'+x.nome+'</b> x'+x.qtd+' - '+(x.qtd*x.custo)+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
+ listaStock.innerHTML=listaPecas.innerHTML;
+ listaVendas.innerHTML=d.vendas.map(x=>'<div class="item"><b>'+x.nome+'</b> x'+x.qtd+' - '+(x.qtd*x.preco)+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
+ listaDespesas.innerHTML=d.despesas.map(x=>'<div class="item"><b>'+x.nome+'</b> - '+x.valor+' MT<br><span class="data">📅 '+fmt(x.data)+'</span></div>').join('');
 }
 mostrar();
 </script>
