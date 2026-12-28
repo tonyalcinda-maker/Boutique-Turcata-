@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boutique Turcata</title>
+<style>
+body{margin:0;font-family:Arial;background:#141414;color:#fff;padding-bottom:80px}
+header{text-align:center;padding:18px;border-bottom:2px solid #d4af37}
+header small{letter-spacing:4px}header h1{margin:2px;color:#d4af37;font-size:38px}
+section{display:none;padding:15px}section.on{display:block}
+.card{background:#202020;border:1px solid #333;border-radius:12px;padding:12px;margin:10px 0}
+button{width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;font-weight:bold;font-size:16px}
+.gold{background:#d4af37;color:#141414}.white{background:#fff;color:#141414}.red{background:#c0392b;color:#fff}.dark{background:#2b2b2b;color:#fff;border:1px solid #d4af37}
+input,select{width:100%;padding:12px;margin:5px 0;border-radius:8px;border:1px solid #444;background:#222;color:#fff;box-sizing:border-box}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff}
+nav button{flex:1;border-radius:0;margin:0;padding:13px 2px;font-size:11px;background:#fff;color:#141414}
+nav button.on{background:#d4af37}
+img{width:100%;max-height:220px;object-fit:cover;border-radius:10px}
+.g{color:#f5d76e;font-weight:bold}.row{display:flex;gap:8px}.row button{flex:1}
+</style></head><body>
+<header><small>BOUTIQUE</small><h1>TURCATA</h1><div>Sapatos • Compra e Venda</div></header>
+<section id="inicio" class="on"><div class="card" id="resumo"></div>
+<button class="gold" onclick="tab('compras')">+ ADICIONAR PAR</button>
+<button class="white" onclick="tab('stock')">VENDER PAR</button>
+<button class="dark" onclick="tab('despesas')">+ DESPESA</button></section>
+<section id="compras"><h2>Compras / Adicionar par</h2>
+<input id="marca" placeholder="Marca (ex: Nike)"><input id="modelo" placeholder="Modelo">
+<input id="cor" placeholder="Cor"><input id="numero" placeholder="Número" type="number">
+<select id="estado"><option>Novo</option><option>Usado, bom estado</option><option>Usado, com defeito</option></select>
+<input id="defeito" placeholder="Defeito (ou: sem defeito)"><input id="material" placeholder="Material">
+<input id="compra" placeholder="Preço de compra MT" type="number">
+<input id="venda" placeholder="Preço de venda MT" type="number">
+<label>Foto do sapato</label><input id="foto" type="file" accept="image/*">
+<button class="gold" onclick="addPar()">GUARDAR PAR</button><div id="listaCompras"></div></section>
+<section id="stock"><h2>Stock</h2><div id="listaStock"></div></section>
+<section id="vendas"><h2>Vendas</h2><div id="listaVendas"></div></section>
+<section id="despesas"><h2>Despesas</h2>
+<input id="dNome" placeholder="Despesa (transporte, almoço...)">
+<input id="dValor" placeholder="Valor MT" type="number">
+<button class="gold" onclick="addDespesa()">+ ADICIONAR DESPESA</button>
+<div id="listaDespesas"></div></section>
+<section id="calculo"><h2>Cálculo final</h2><div class="card" id="final"></div></section>
+<nav id="nav"></nav>
+<script>
+let db=JSON.parse(localStorage.getItem('turcata')||'{"pares":[],"despesas":[]}');
+const abas=[['inicio','Início'],['compras','Compras'],['stock','Stock'],['vendas','Vendas'],['despesas','Despesas'],['calculo','Cálculo']];
+nav.innerHTML=abas.map(a=>`<button id="n_${a[0]}" onclick="tab('${a[0]}')">${a[1]}</button>`).join('');
+function tab(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));document.getElementById('n_'+id).classList.add('on');render()}
+function save(){localStorage.setItem('turcata',JSON.stringify(db));render()}
+function mt(n){return n.toLocaleString('pt-PT')+' MT'}
+function fotoLeve(file,cb){if(!file)return cb('');let img=new Image();img.onload=()=>{let c=document.createElement('canvas');let e=Math.min(1,600/img.width);c.width=img.width*e;c.height=img.height*e;c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};img.src=URL.createObjectURL(file)}
+function addPar(){fotoLeve(foto.files[0],f=>{db.pares.push({id:Date.now(),marca:marca.value,modelo:modelo.value,cor:cor.value,numero:numero.value,estado:estado.value,defeito:defeito.value,material:material.value,compra:+compra.value||0,venda:+venda.value||0,foto:f,vendido:false});save();tab('stock')})}
+function vender(id){let p=db.pares.find(x=>x.id==id);p.vendido=true;p.dataVenda=new Date().toLocaleDateString('pt-PT');save()}
+function apagarPar(id){if(confirm('Tens a certeza que queres apagar este par?')){db.pares=db.pares.filter(x=>x.id!=id);save()}}
+function apagarFoto(id){let p=db.pares.find(x=>x.id==id);p.foto='';save()}
+function addDespesa(){db.despesas.push({id:Date.now(),nome:dNome.value,valor:+dValor.value||0});dNome.value='';dValor.value='';save()}
+function apagarDespesa(id){if(confirm('Apagar esta despesa?')){db.despesas=db.despesas.filter(x=>x.id!=id);save()}}
+function card(p,botoes){return `<div class="card">${p.foto?`<img src="${p.foto}">`:''}<h3>${p.marca} ${p.modelo} • N.${p.numero}</h3><p>Cor: ${p.cor}<br>Estado: ${p.estado}<br>Defeito: ${p.defeito}<br>Material: ${p.material}</p><p>Compra: ${mt(p.compra)}<br>Venda: ${mt(p.venda)}<br><span class="g">Lucro: +${mt(p.venda-p.compra)}</span></p>${botoes}</div>`}
+function render(){
+let stock=db.pares.filter(p=>!p.vendido),vend=db.pares.filter(p=>p.vendido);
+let compras=db.pares.reduce((s,p)=>s+p.compra,0),vendas=vend.reduce((s,p)=>s+p.venda,0),desp=db.despesas.reduce((s,d)=>s+d.valor,0);
+resumo.innerHTML=`<h3>Resumo</h3><p>Stock: <b>${stock.length} pares</b><br>Vendas: <b>${mt(vendas)}</b><br>Lucro final: <span class="g">${mt(vendas-compras-desp)}</span></p>`;
+listaCompras.innerHTML=db.pares.map(p=>card(p,'')).join('')||'<p>Sem compras ainda.</p>';
+listaStock.innerHTML=stock.map(p=>card(p,`<div class="row"><button class="gold" onclick="vender(${p.id})">VENDER</button><button class="dark" onclick="apagarFoto(${p.id})">APAGAR FOTO</button><button class="red" onclick="apagarPar(${p.id})">APAGAR</button></div>`)).join('')||'<p>Stock vazio.</p>';
+listaVendas.innerHTML=vend.map(p=>card(p,`<p>Vendido em ${p.dataVenda||''}</p><button class="red" onclick="apagarPar(${p.id})">APAGAR</button>`)).join('')||'<p>Sem vendas ainda.</p>';
+listaDespesas.innerHTML=db.despesas.map(d=>`<div class="card">${d.nome}: <b>${mt(d.valor)}</b><button class="red" onclick="apagarDespesa(${d.id})">APAGAR</button></div>`).join('');
+final.innerHTML=`<p>Vendas: ${mt(vendas)}<br>Compras: -${mt(compras)}<br>Despesas: -${mt(desp)}</p><h2 class="g">LUCRO FINAL: ${mt(vendas-compras-desp)}</h2><p>Stock restante: ${stock.length} pares</p>`;
+}
+tab('inicio');
+</script></body></html>
