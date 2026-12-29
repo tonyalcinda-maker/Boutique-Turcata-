@@ -33,6 +33,7 @@ button{background:#c9a227;color:#000;border:0;font-weight:bold;margin-top:16px}
 .botoes button{margin-top:12px;padding:12px 5px;font-size:15px}
 .whatsapp{background:#25d366;color:#000}
 .reciboBtn{background:#fff;color:#000}
+.excluir{background:#c62828;color:#fff}
 #recibo{display:none;background:#fff;color:#000;border-radius:4px;padding:20px;margin-top:16px}
 #recibo h2{color:#000;text-align:center}
 #recibo p{font-size:16px}
@@ -168,21 +169,36 @@ function pagoVenda(x){return x.pago==null?totalVenda(x):x.pago}
 function dividaVenda(x){return Math.max(0,totalVenda(x)-pagoVenda(x))}
 function addPeca(){
  if(!el('pNome').value)return alert('Preencha o nome da peça.');
- d.pecas.push({nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0,foto:fotoAtual,data:el('pData').value});
+ let dataCompra=el('pData').value;
+ d.pecas.push({nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0,foto:fotoAtual,data:dataCompra});
  el('pNome').value='';el('pQtd').value='';el('pCusto').value='';el('pFoto').value='';
  fotoAtual='';el('fotoPreview').style.display='none';guardar();
 }
 function addVenda(){
  if(!el('vCliente').value)return alert('Preencha o nome do cliente.');
  if(!el('vNome').value)return alert('Preencha o nome da peça.');
- d.vendas.push({cliente:el('vCliente').value,telefone:el('vTelefone').value,nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0,pago:+el('vPago').value||0,data:el('vData').value});
+ let dataVenda=el('vData').value;
+ d.vendas.push({cliente:el('vCliente').value,telefone:el('vTelefone').value,nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0,pago:+el('vPago').value||0,data:dataVenda});
  el('vCliente').value='';el('vTelefone').value='';el('vNome').value='';
  el('vQtd').value='';el('vPreco').value='';el('vPago').value='';guardar();
 }
 function addDespesa(){
  if(!el('dNome').value)return alert('Preencha a descrição.');
- d.despesas.push({nome:el('dNome').value,valor:+el('dValor').value||0,data:el('dData').value});
+ let dataDespesa=el('dData').value;
+ d.despesas.push({nome:el('dNome').value,valor:+el('dValor').value||0,data:dataDespesa});
  el('dNome').value='';el('dValor').value='';guardar();
+}
+function excluirPeca(i){
+ if(!confirm('Excluir esta compra?'))return;
+ d.pecas.splice(i,1);guardar();
+}
+function excluirVenda(i){
+ if(!confirm('Excluir esta venda do histórico? Use em caso de devolução ou erro.'))return;
+ d.vendas.splice(i,1);guardar();
+}
+function excluirDespesa(i){
+ if(!confirm('Excluir esta despesa?'))return;
+ d.despesas.splice(i,1);guardar();
 }
 function textoCliente(x){
  return 'BOUTIQUE TURCATA\nCliente: '+(x.cliente||'Sem nome')+'\nProduto: '+x.nome+'\nQuantidade: '+x.qtd+'\nTotal: '+totalVenda(x).toLocaleString()+' MT'+'\nValor pago: '+pagoVenda(x).toLocaleString()+' MT'+'\nValor em dívida: '+dividaVenda(x).toLocaleString()+' MT'+'\nData: '+fmt(x.data)+'\nObrigado pela preferência.';
@@ -253,16 +269,16 @@ function mostrar(){
  el('lucroHoje').textContent=(vHoje-dHoje).toLocaleString()+' MT';
  el('dividaTotal').textContent=divida.toLocaleString()+' MT';
  desenharTriangulo();
- el('listaPecas').innerHTML=d.pecas.map(function(x){
+ el('listaPecas').innerHTML=d.pecas.map(function(x,i){
   let foto=x.foto?'<img src="'+x.foto+'">':'';
-  return '<div class="item">'+foto+'<b>'+x.nome+'</b><div class="detalhe">Quantidade: '+x.qtd+' | Total: '+(x.qtd*x.custo).toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div></div>';
+  return '<div class="item">'+foto+'<b>'+x.nome+'</b><div class="detalhe">Quantidade: '+x.qtd+' | Total: '+(x.qtd*x.custo).toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div><button class="excluir" onclick="excluirPeca('+i+')">Excluir</button></div>';
  }).join('');
  el('listaStock').innerHTML=el('listaPecas').innerHTML||'<p class="subtitulo">Sem peças registadas.</p>';
  el('listaVendas').innerHTML=d.vendas.map(function(x,i){
-  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b><div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div><div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div><div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div><div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div><div class="detalhe data">Data: '+fmt(x.data)+'</div><div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button><button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div></div>';
+  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b><div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div><div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div><div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div><div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div><div class="detalhe data">Data: '+fmt(x.data)+'</div><div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button><button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div><button class="excluir" onclick="excluirVenda('+i+')">Excluir</button></div>';
  }).join('')||'<p class="subtitulo">Sem clientes registados.</p>';
- el('listaDespesas').innerHTML=d.despesas.map(function(x){
-  return '<div class="item"><b>'+x.nome+'</b><div class="detalhe">Valor: '+x.valor.toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div></div>';
+ el('listaDespesas').innerHTML=d.despesas.map(function(x,i){
+  return '<div class="item"><b>'+x.nome+'</b><div class="detalhe">Valor: '+x.valor.toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div><button class="excluir" onclick="excluirDespesa('+i+')">Excluir</button></div>';
  }).join('');
 }
 mostrar();
