@@ -40,6 +40,8 @@ section{display:none}section.ativo{display:block}
 nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:2px solid #c9a227;display:flex;z-index:10;padding-bottom:26px}
 nav button{background:#000;color:#ffffff;flex:1;font-size:17px;padding:18px 2px;margin:0;border-radius:0;font-weight:bold}
 nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
+#btnMensal{display:none}
+#triangulo{width:100%;height:170px;display:block;margin-top:12px}
 @media print{body>*{display:none}#recibo{display:block!important;position:absolute;top:0;left:0;right:0}}
 </style>
 </head>
@@ -61,6 +63,7 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 </div>
 <div class="card"><small>Lucro de Hoje</small><div class="num white" id="lucroHoje">0 MT</div></div>
 <div class="card"><small>Total em Dívida dos Clientes</small><div class="num gold" id="dividaTotal">0 MT</div></div>
+<div class="card"><small>🔺 Somatório Diário - Últimos 30 Dias</small><svg id="triangulo" viewBox="0 0 320 170" preserveAspectRatio="none"></svg><div class="detalhe" id="soma30"></div><div class="detalhe data" id="falta30"></div></div>
 </section>
 
 <section id="compras">
@@ -93,9 +96,7 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <label>Valor pago pelo cliente (MT)</label><input id="vPago" type="number" placeholder="0">
 <label>Data da venda</label><input id="vData" type="date">
 <button onclick="addVenda()">Registar Venda</button>
-
 <div id="recibo"></div>
-
 <h3>Histórico dos Clientes</h3>
 <p class="subtitulo">Valores pagos e valores em dívida</p>
 <div id="listaVendas"></div>
@@ -110,6 +111,13 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <button onclick="addDespesa()">Registar Despesa</button>
 <div id="listaDespesas"></div>
 </section>
+
+<section id="mensal">
+<h2>Histórico de 30 em 30 Dias</h2>
+<p class="subtitulo">Até 1 ano - 12 períodos de 30 dias</p>
+<div class="card"><small>Total do Ano</small><div class="detalhe" id="totalMensal"></div></div>
+<div id="listaMensal"></div>
+</section>
 </main>
 
 <nav>
@@ -118,6 +126,7 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <button onclick="abrir('stockSec',this)">Stock</button>
 <button onclick="abrir('vendas',this)">Vendas</button>
 <button onclick="abrir('mais',this)">Despesas</button>
+<button id="btnMensal" onclick="abrir('mensal',this)">Mensal</button>
 </nav>
 
 <script>
@@ -127,7 +136,6 @@ let fotoAtual='';
 function el(id){return document.getElementById(id)}
 el('pData').value=hoje;el('vData').value=hoje;el('dData').value=hoje;
 el('hojeTxt').textContent='Data: '+hoje.split('-').reverse().join('/');
-
 el('pFoto').addEventListener('change',function(){
  let ficheiro=this.files[0];if(!ficheiro)return;
  let leitor=new FileReader();
@@ -143,7 +151,6 @@ el('pFoto').addEventListener('change',function(){
   };img.src=e.target.result;
  };leitor.readAsDataURL(ficheiro);
 });
-
 function abrir(id,btn){
  document.querySelectorAll('section').forEach(function(s){s.classList.remove('ativo')});
  el(id).classList.add('ativo');
@@ -159,7 +166,6 @@ function fmt(x){return x?x.split('-').reverse().join('/'):'Sem data'}
 function totalVenda(x){return x.qtd*x.preco}
 function pagoVenda(x){return x.pago==null?totalVenda(x):x.pago}
 function dividaVenda(x){return Math.max(0,totalVenda(x)-pagoVenda(x))}
-
 function addPeca(){
  if(!el('pNome').value)return alert('Preencha o nome da peça.');
  d.pecas.push({nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0,foto:fotoAtual,data:el('pData').value});
@@ -169,15 +175,7 @@ function addPeca(){
 function addVenda(){
  if(!el('vCliente').value)return alert('Preencha o nome do cliente.');
  if(!el('vNome').value)return alert('Preencha o nome da peça.');
- d.vendas.push({
-  cliente:el('vCliente').value,
-  telefone:el('vTelefone').value,
-  nome:el('vNome').value,
-  qtd:+el('vQtd').value||1,
-  preco:+el('vPreco').value||0,
-  pago:+el('vPago').value||0,
-  data:el('vData').value
- });
+ d.vendas.push({cliente:el('vCliente').value,telefone:el('vTelefone').value,nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0,pago:+el('vPago').value||0,data:el('vData').value});
  el('vCliente').value='';el('vTelefone').value='';el('vNome').value='';
  el('vQtd').value='';el('vPreco').value='';el('vPago').value='';guardar();
 }
@@ -187,33 +185,60 @@ function addDespesa(){
  el('dNome').value='';el('dValor').value='';guardar();
 }
 function textoCliente(x){
- return 'BOUTIQUE TURCATA\nCliente: '+(x.cliente||'Sem nome')+
- '\nProduto: '+x.nome+'\nQuantidade: '+x.qtd+
- '\nTotal: '+totalVenda(x).toLocaleString()+' MT'+
- '\nValor pago: '+pagoVenda(x).toLocaleString()+' MT'+
- '\nValor em dívida: '+dividaVenda(x).toLocaleString()+' MT'+
- '\nData: '+fmt(x.data)+'\nObrigado pela preferência.';
+ return 'BOUTIQUE TURCATA\nCliente: '+(x.cliente||'Sem nome')+'\nProduto: '+x.nome+'\nQuantidade: '+x.qtd+'\nTotal: '+totalVenda(x).toLocaleString()+' MT'+'\nValor pago: '+pagoVenda(x).toLocaleString()+' MT'+'\nValor em dívida: '+dividaVenda(x).toLocaleString()+' MT'+'\nData: '+fmt(x.data)+'\nObrigado pela preferência.';
 }
 function partilharWhatsApp(i){
- let x=d.vendas[i];
- let tel=(x.telefone||'').replace(/\D/g,'');
+ let x=d.vendas[i];let tel=(x.telefone||'').replace(/\D/g,'');
  if(tel && tel.length==9)tel='258'+tel;
- let link=tel?'https://wa.me/'+tel+'?text='+encodeURIComponent(textoCliente(x))
-            :'https://wa.me/?text='+encodeURIComponent(textoCliente(x));
+ let link=tel?'https://wa.me/'+tel+'?text='+encodeURIComponent(textoCliente(x)):'https://wa.me/?text='+encodeURIComponent(textoCliente(x));
  window.open(link,'_blank');
 }
 function emitirRecibo(i){
  let x=d.vendas[i];
- el('recibo').innerHTML='<h2>BOUTIQUE TURCATA</h2><p style="text-align:center">ESTILO | ELEGÂNCIA | QUALIDADE</p><hr>'+
- '<p><b>RECIBO</b></p><p>Cliente: '+(x.cliente||'Sem nome')+'</p>'+
- '<p>Produto: '+x.nome+'</p><p>Quantidade: '+x.qtd+'</p>'+
- '<p>Total: '+totalVenda(x).toLocaleString()+' MT</p>'+
- '<p>Valor pago: '+pagoVenda(x).toLocaleString()+' MT</p>'+
- '<p>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</p>'+
- '<p>Data: '+fmt(x.data)+'</p><hr><p>Obrigado pela preferência.</p>'+
- '<button onclick="window.print()">Imprimir / Guardar Recibo</button>';
- el('recibo').style.display='block';
- el('recibo').scrollIntoView({behavior:'smooth'});
+ el('recibo').innerHTML='<h2>BOUTIQUE TURCATA</h2><p style="text-align:center">ESTILO | ELEGÂNCIA | QUALIDADE</p><hr><p><b>RECIBO</b></p><p>Cliente: '+(x.cliente||'Sem nome')+'</p><p>Produto: '+x.nome+'</p><p>Quantidade: '+x.qtd+'</p><p>Total: '+totalVenda(x).toLocaleString()+' MT</p><p>Valor pago: '+pagoVenda(x).toLocaleString()+' MT</p><p>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</p><p>Data: '+fmt(x.data)+'</p><hr><p>Obrigado pela preferência.</p><button onclick="window.print()">Imprimir / Guardar Recibo</button>';
+ el('recibo').style.display='block';el('recibo').scrollIntoView({behavior:'smooth'});
+}
+function desenharTriangulo(){
+ let dias={};
+ d.vendas.forEach(function(x){if(!dias[x.data])dias[x.data]={v:0,d:0};dias[x.data].v+=pagoVenda(x)});
+ d.despesas.forEach(function(x){if(!dias[x.data])dias[x.data]={v:0,d:0};dias[x.data].d+=x.valor});
+ let datas=Object.keys(dias).sort();
+ let ultimas=datas.slice(-30);
+ let valores=ultimas.map(function(dt){return dias[dt].v-dias[dt].d});
+ let max=Math.max.apply(null,valores.concat([1]));
+ let pontos=valores.map(function(v,i){
+   let x=valores.length<2?160:(i/(valores.length-1))*310+5;
+   let y=160-(Math.max(0,v)/max)*145;
+   return x+','+y;
+ }).join(' ');
+ el('triangulo').innerHTML='<polygon points="5,160 160,10 315,160" fill="none" stroke="#c9a227" stroke-width="2"/>'+(valores.length?'<polygon points="5,160 '+pontos+' 315,160" fill="rgba(201,162,39,.35)" stroke="#e6c65c" stroke-width="3"/>':'')+'<text x="160" y="90" fill="#e6c65c" font-size="16" text-anchor="middle">30 DIAS</text>';
+ let tv=ultimas.reduce(function(s,dt){return s+dias[dt].v},0);
+ let td=ultimas.reduce(function(s,dt){return s+dias[dt].d},0);
+ el('soma30').innerHTML='Vendas: <b class="gold">'+tv.toLocaleString()+' MT</b><br>Despesas: '+td.toLocaleString()+' MT<br>Lucro: <b>'+(tv-td).toLocaleString()+' MT</b>';
+ let primeira=datas[0];
+ let passados=primeira?Math.floor((new Date(hoje)-new Date(primeira))/86400000)+1:0;
+ let periodosCompletos=Math.min(12,Math.floor(passados/30));
+ if(periodosCompletos>=1){
+   el('btnMensal').style.display='block';
+   el('falta30').textContent='✅ '+periodosCompletos+' período(s) de 30 dias no histórico. Faltam '+(30-(passados%30||30))+' dias para o próximo.';
+ }else{
+   el('btnMensal').style.display='none';
+   el('falta30').textContent=primeira?'Faltam '+(30-passados)+' dias para abrir a nova aba Mensal.':'Sem registos ainda. O contador de 30 dias começa na primeira venda ou despesa.';
+ }
+ let anoV=0,anoD=0,html='';
+ for(let p=0;p<periodosCompletos;p++){
+   let inicio=new Date(primeira);inicio.setDate(inicio.getDate()+p*30);
+   let fim=new Date(inicio);fim.setDate(fim.getDate()+29);
+   let iniTxt=inicio.toISOString().slice(0,10),fimTxt=fim.toISOString().slice(0,10);
+   let doPeriodo=datas.filter(function(dt){return dt>=iniTxt&&dt<=fimTxt});
+   let pv=doPeriodo.reduce(function(s,dt){return s+dias[dt].v},0);
+   let pd=doPeriodo.reduce(function(s,dt){return s+dias[dt].d},0);
+   anoV+=pv;anoD+=pd;
+   html+='<div class="item"><b class="gold">Período '+(p+1)+' de 12</b><div class="detalhe data">'+fmt(iniTxt)+' até '+fmt(fimTxt)+'</div><div class="detalhe">Vendas: '+pv.toLocaleString()+' MT | Despesas: '+pd.toLocaleString()+' MT</div><div class="detalhe"><b>Lucro: '+(pv-pd).toLocaleString()+' MT</b></div>'+
+   doPeriodo.map(function(dt){return '<div class="detalhe">'+fmt(dt)+' - Vendas: '+dias[dt].v.toLocaleString()+' MT | Despesas: '+dias[dt].d.toLocaleString()+' MT | Lucro: '+(dias[dt].v-dias[dt].d).toLocaleString()+' MT</div>'}).join('')+'</div>';
+ }
+ el('totalMensal').innerHTML='Vendas: '+anoV.toLocaleString()+' MT<br>Despesas: '+anoD.toLocaleString()+' MT<br><b>Lucro: '+(anoV-anoD).toLocaleString()+' MT</b><br>Períodos guardados: '+periodosCompletos+' de 12';
+ el('listaMensal').innerHTML=html||'<p class="subtitulo">Sem períodos completos ainda.</p>';
 }
 function mostrar(){
  let qtd=d.pecas.reduce(function(s,x){return s+x.qtd},0)-d.vendas.reduce(function(s,x){return s+x.qtd},0);
@@ -227,24 +252,15 @@ function mostrar(){
  el('despesasHoje').textContent=dHoje.toLocaleString()+' MT';
  el('lucroHoje').textContent=(vHoje-dHoje).toLocaleString()+' MT';
  el('dividaTotal').textContent=divida.toLocaleString()+' MT';
-
+ desenharTriangulo();
  el('listaPecas').innerHTML=d.pecas.map(function(x){
   let foto=x.foto?'<img src="'+x.foto+'">':'';
   return '<div class="item">'+foto+'<b>'+x.nome+'</b><div class="detalhe">Quantidade: '+x.qtd+' | Total: '+(x.qtd*x.custo).toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div></div>';
  }).join('');
  el('listaStock').innerHTML=el('listaPecas').innerHTML||'<p class="subtitulo">Sem peças registadas.</p>';
-
  el('listaVendas').innerHTML=d.vendas.map(function(x,i){
-  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b>'+
-  '<div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div>'+
-  '<div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div>'+
-  '<div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div>'+
-  '<div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div>'+
-  '<div class="detalhe data">Data: '+fmt(x.data)+'</div>'+
-  '<div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button>'+
-  '<button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div></div>';
+  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b><div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div><div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div><div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div><div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div><div class="detalhe data">Data: '+fmt(x.data)+'</div><div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button><button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div></div>';
  }).join('')||'<p class="subtitulo">Sem clientes registados.</p>';
-
  el('listaDespesas').innerHTML=d.despesas.map(function(x){
   return '<div class="item"><b>'+x.nome+'</b><div class="detalhe">Valor: '+x.valor.toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div></div>';
  }).join('');
