@@ -73,8 +73,9 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <label>Nome da peça</label><input id="pNome" placeholder="Ex.: Sapato">
 <label>Foto do sapato</label><input id="pFoto" type="file" accept="image/*">
 <img id="fotoPreview">
-<label>Quantidade</label><input id="pQtd" type="number" placeholder="0">
+<label>Quantidade</label><input id="pQtd" type="number" placeholder="0" oninput="gerarPrecos('compra')">
 <label>Preço de compra por peça (MT)</label><input id="pCusto" type="number" placeholder="0">
+<div id="precosCompra"></div>
 <label>Data da compra</label><input id="pData" type="date">
 <button onclick="addPeca()">Registar Compra</button>
 <div id="listaPecas"></div>
@@ -92,8 +93,9 @@ nav button.ativo{color:#e6c65c;font-weight:bold;border-top:3px solid #c9a227}
 <label>Nome do cliente</label><input id="vCliente" placeholder="Ex.: Maria">
 <label>Telefone WhatsApp do cliente</label><input id="vTelefone" type="tel" placeholder="Ex.: 84 123 4567">
 <label>Nome da peça</label><input id="vNome" placeholder="Ex.: Sapato">
-<label>Quantidade</label><input id="vQtd" type="number" placeholder="0">
+<label>Quantidade</label><input id="vQtd" type="number" placeholder="0" oninput="gerarPrecos('venda')">
 <label>Preço de venda por peça (MT)</label><input id="vPreco" type="number" placeholder="0">
+<div id="precosVenda"></div>
 <label>Valor pago pelo cliente (MT)</label><input id="vPago" type="number" placeholder="0">
 <label>Data da venda</label><input id="vData" type="date">
 <button onclick="addVenda()">Registar Venda</button>
@@ -164,23 +166,48 @@ function guardar(){
  mostrar();
 }
 function fmt(x){return x?x.split('-').reverse().join('/'):'Sem data'}
-function totalVenda(x){return x.qtd*x.preco}
+function gerarPrecos(tipo){
+ let qtd=+el(tipo=='compra'?'pQtd':'vQtd').value||0;
+ let caixa=el(tipo=='compra'?'precosCompra':'precosVenda');
+ let classe=tipo=='compra'?'precoParCompra':'precoParVenda';
+ if(qtd<2){caixa.innerHTML='';return}
+ let html='<label>Preço por cada par (se forem diferentes)</label>';
+ for(let i=1;i<=qtd;i++)html+='<label>Par '+i+' (MT)</label><input class="'+classe+'" type="number" placeholder="0">';
+ caixa.innerHTML=html;
+}
+function recolherPrecos(tipo,qtd,precoBase){
+ let campos=document.querySelectorAll(tipo=='compra'?'.precoParCompra':'.precoParVenda');
+ if(!campos.length)return null;
+ let precos=[];
+ campos.forEach(function(c){precos.push(c.value===''?precoBase:+c.value||0)});
+ return precos.length==qtd?precos:null;
+}
+function listaPrecos(x){
+ if(!x.precos||!x.precos.length)return '';
+ return x.precos.map(function(p,i){return 'Par '+(i+1)+': '+p.toLocaleString()+' MT'}).join(' | ');
+}
+function totalPeca(x){return x.precos&&x.precos.length?x.precos.reduce(function(s,p){return s+p},0):x.qtd*x.custo}
+function totalVenda(x){return x.precos&&x.precos.length?x.precos.reduce(function(s,p){return s+p},0):x.qtd*x.preco}
 function pagoVenda(x){return x.pago==null?totalVenda(x):x.pago}
 function dividaVenda(x){return Math.max(0,totalVenda(x)-pagoVenda(x))}
 function addPeca(){
  if(!el('pNome').value)return alert('Preencha o nome da peça.');
  let dataCompra=el('pData').value;
- d.pecas.push({nome:el('pNome').value,qtd:+el('pQtd').value||1,custo:+el('pCusto').value||0,foto:fotoAtual,data:dataCompra});
- el('pNome').value='';el('pQtd').value='';el('pCusto').value='';el('pFoto').value='';
+ let qtd=+el('pQtd').value||1;
+ let custo=+el('pCusto').value||0;
+ d.pecas.push({nome:el('pNome').value,qtd:qtd,custo:custo,precos:recolherPrecos('compra',qtd,custo),foto:fotoAtual,data:dataCompra});
+ el('pNome').value='';el('pQtd').value='';el('pCusto').value='';el('pFoto').value='';el('precosCompra').innerHTML='';
  fotoAtual='';el('fotoPreview').style.display='none';guardar();
 }
 function addVenda(){
  if(!el('vCliente').value)return alert('Preencha o nome do cliente.');
  if(!el('vNome').value)return alert('Preencha o nome da peça.');
  let dataVenda=el('vData').value;
- d.vendas.push({cliente:el('vCliente').value,telefone:el('vTelefone').value,nome:el('vNome').value,qtd:+el('vQtd').value||1,preco:+el('vPreco').value||0,pago:+el('vPago').value||0,data:dataVenda});
+ let qtd=+el('vQtd').value||1;
+ let preco=+el('vPreco').value||0;
+ d.vendas.push({cliente:el('vCliente').value,telefone:el('vTelefone').value,nome:el('vNome').value,qtd:qtd,preco:preco,precos:recolherPrecos('venda',qtd,preco),pago:+el('vPago').value||0,data:dataVenda});
  el('vCliente').value='';el('vTelefone').value='';el('vNome').value='';
- el('vQtd').value='';el('vPreco').value='';el('vPago').value='';guardar();
+ el('vQtd').value='';el('vPreco').value='';el('vPago').value='';el('precosVenda').innerHTML='';guardar();
 }
 function addDespesa(){
  if(!el('dNome').value)return alert('Preencha a descrição.');
@@ -201,7 +228,7 @@ function excluirDespesa(i){
  d.despesas.splice(i,1);guardar();
 }
 function textoCliente(x){
- return 'BOUTIQUE TURCATA\nCliente: '+(x.cliente||'Sem nome')+'\nProduto: '+x.nome+'\nQuantidade: '+x.qtd+'\nTotal: '+totalVenda(x).toLocaleString()+' MT'+'\nValor pago: '+pagoVenda(x).toLocaleString()+' MT'+'\nValor em dívida: '+dividaVenda(x).toLocaleString()+' MT'+'\nData: '+fmt(x.data)+'\nObrigado pela preferência.';
+ return 'BOUTIQUE TURCATA\nCliente: '+(x.cliente||'Sem nome')+'\nProduto: '+x.nome+'\nQuantidade: '+x.qtd+(listaPrecos(x)?'\nPreços por par: '+listaPrecos(x):'')+'\nTotal: '+totalVenda(x).toLocaleString()+' MT'+'\nValor pago: '+pagoVenda(x).toLocaleString()+' MT'+'\nValor em dívida: '+dividaVenda(x).toLocaleString()+' MT'+'\nData: '+fmt(x.data)+'\nObrigado pela preferência.';
 }
 function partilharWhatsApp(i){
  let x=d.vendas[i];let tel=(x.telefone||'').replace(/\D/g,'');
@@ -211,7 +238,7 @@ function partilharWhatsApp(i){
 }
 function emitirRecibo(i){
  let x=d.vendas[i];
- el('recibo').innerHTML='<h2>BOUTIQUE TURCATA</h2><p style="text-align:center">ESTILO | ELEGÂNCIA | QUALIDADE</p><hr><p><b>RECIBO</b></p><p>Cliente: '+(x.cliente||'Sem nome')+'</p><p>Produto: '+x.nome+'</p><p>Quantidade: '+x.qtd+'</p><p>Total: '+totalVenda(x).toLocaleString()+' MT</p><p>Valor pago: '+pagoVenda(x).toLocaleString()+' MT</p><p>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</p><p>Data: '+fmt(x.data)+'</p><hr><p>Obrigado pela preferência.</p><button onclick="window.print()">Imprimir / Guardar Recibo</button>';
+ el('recibo').innerHTML='<h2>BOUTIQUE TURCATA</h2><p style="text-align:center">ESTILO | ELEGÂNCIA | QUALIDADE</p><hr><p><b>RECIBO</b></p><p>Cliente: '+(x.cliente||'Sem nome')+'</p><p>Produto: '+x.nome+'</p><p>Quantidade: '+x.qtd+'</p>'+(listaPrecos(x)?'<p>Preços por par: '+listaPrecos(x)+'</p>':'')+'<p>Total: '+totalVenda(x).toLocaleString()+' MT</p><p>Valor pago: '+pagoVenda(x).toLocaleString()+' MT</p><p>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</p><p>Data: '+fmt(x.data)+'</p><hr><p>Obrigado pela preferência.</p><button onclick="window.print()">Imprimir / Guardar Recibo</button>';
  el('recibo').style.display='block';el('recibo').scrollIntoView({behavior:'smooth'});
 }
 function desenharTriangulo(){
@@ -258,7 +285,7 @@ function desenharTriangulo(){
 }
 function mostrar(){
  let qtd=d.pecas.reduce(function(s,x){return s+x.qtd},0)-d.vendas.reduce(function(s,x){return s+x.qtd},0);
- let valor=d.pecas.reduce(function(s,x){return s+x.qtd*x.custo},0);
+ let valor=d.pecas.reduce(function(s,x){return s+totalPeca(x)},0);
  let vHoje=d.vendas.filter(function(x){return x.data==hoje}).reduce(function(s,x){return s+pagoVenda(x)},0);
  let dHoje=d.despesas.filter(function(x){return x.data==hoje}).reduce(function(s,x){return s+x.valor},0);
  let divida=d.vendas.reduce(function(s,x){return s+dividaVenda(x)},0);
@@ -271,11 +298,11 @@ function mostrar(){
  desenharTriangulo();
  el('listaPecas').innerHTML=d.pecas.map(function(x,i){
   let foto=x.foto?'<img src="'+x.foto+'">':'';
-  return '<div class="item">'+foto+'<b>'+x.nome+'</b><div class="detalhe">Quantidade: '+x.qtd+' | Total: '+(x.qtd*x.custo).toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div><button class="excluir" onclick="excluirPeca('+i+')">Excluir</button></div>';
+  return '<div class="item">'+foto+'<b>'+x.nome+'</b><div class="detalhe">Quantidade: '+x.qtd+' | Total: '+totalPeca(x).toLocaleString()+' MT</div>'+(listaPrecos(x)?'<div class="detalhe">Preços por par: '+listaPrecos(x)+'</div>':'')+'<div class="detalhe data">Data: '+fmt(x.data)+'</div><button class="excluir" onclick="excluirPeca('+i+')">Excluir</button></div>';
  }).join('');
  el('listaStock').innerHTML=el('listaPecas').innerHTML||'<p class="subtitulo">Sem peças registadas.</p>';
  el('listaVendas').innerHTML=d.vendas.map(function(x,i){
-  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b><div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div><div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div><div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div><div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div><div class="detalhe data">Data: '+fmt(x.data)+'</div><div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button><button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div><button class="excluir" onclick="excluirVenda('+i+')">Excluir</button></div>';
+  return '<div class="item"><b>'+(x.cliente||'Cliente sem nome')+'</b><div class="detalhe">Produto: '+x.nome+' | Quantidade: '+x.qtd+'</div>'+(listaPrecos(x)?'<div class="detalhe">Preços por par: '+listaPrecos(x)+'</div>':'')+'<div class="detalhe">Total: '+totalVenda(x).toLocaleString()+' MT</div><div class="detalhe">Valor pago: '+pagoVenda(x).toLocaleString()+' MT</div><div class="detalhe gold"><b>Valor em dívida: '+dividaVenda(x).toLocaleString()+' MT</b></div><div class="detalhe data">Data: '+fmt(x.data)+'</div><div class="botoes"><button class="whatsapp" onclick="partilharWhatsApp('+i+')">WhatsApp</button><button class="reciboBtn" onclick="emitirRecibo('+i+')">Emitir Recibo</button></div><button class="excluir" onclick="excluirVenda('+i+')">Excluir</button></div>';
  }).join('')||'<p class="subtitulo">Sem clientes registados.</p>';
  el('listaDespesas').innerHTML=d.despesas.map(function(x,i){
   return '<div class="item"><b>'+x.nome+'</b><div class="detalhe">Valor: '+x.valor.toLocaleString()+' MT</div><div class="detalhe data">Data: '+fmt(x.data)+'</div><button class="excluir" onclick="excluirDespesa('+i+')">Excluir</button></div>';
